@@ -13,7 +13,7 @@ import android.widget.ListView
 import android.widget.TextView
 
 @SuppressLint("ViewConstructor")
-class PaneView(private val act: MainActivity, val id: Int) : LinearLayout(act) {
+class PaneView(private val act: MainActivity, val paneIndex: Int) : LinearLayout(act) {
     val stack = ArrayList<FsNode>()
     var items: List<FsNode> = emptyList()
     val selected = LinkedHashSet<String>()
@@ -39,7 +39,7 @@ class PaneView(private val act: MainActivity, val id: Int) : LinearLayout(act) {
         listView.adapter = adapter
         listView.setOnItemClickListener { _, _, pos, _ -> onTap(items[pos]) }
         listView.setOnItemLongClickListener { _, _, pos, _ ->
-            act.setActive(id)
+            act.setActive(paneIndex)
             toggle(items[pos])
             true
         }
@@ -50,7 +50,7 @@ class PaneView(private val act: MainActivity, val id: Int) : LinearLayout(act) {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.action == MotionEvent.ACTION_DOWN) act.setActive(id)
+        if (ev.action == MotionEvent.ACTION_DOWN) act.setActive(paneIndex)
         return super.dispatchTouchEvent(ev)
     }
 
@@ -59,7 +59,7 @@ class PaneView(private val act: MainActivity, val id: Int) : LinearLayout(act) {
     }
 
     private fun onTap(n: FsNode) {
-        act.setActive(id)
+        act.setActive(paneIndex)
         if (n is LinkNode) {
             n.onOpen()
             return
