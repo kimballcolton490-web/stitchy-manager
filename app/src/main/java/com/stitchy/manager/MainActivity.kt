@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     lateinit var store: SafStore
     private lateinit var panes: List<PaneView>
     private lateinit var banner: LinearLayout
+    private lateinit var browser: LinearLayout
+    private lateinit var home: HomeView
     private var activeIdx = 0
     val volumeRoots = ArrayList<String>()
     private val ui = Handler(Looper.getMainLooper())
@@ -117,9 +119,11 @@ class MainActivity : Activity() {
         banner.addView(goldButton("Grant") { requestAllFiles() })
         val blp = LinearLayout.LayoutParams(MATCH, WRAP)
         blp.topMargin = dp(4)
-        root.addView(banner, blp)
+        browser = LinearLayout(this)
+        browser.orientation = LinearLayout.VERTICAL
+        browser.addView(banner, blp)
 
-        root.addView(buildToolbar(), LinearLayout.LayoutParams(MATCH, WRAP))
+        browser.addView(buildToolbar(), LinearLayout.LayoutParams(MATCH, WRAP))
 
         val paneBox = LinearLayout(this)
         paneBox.orientation =
@@ -134,7 +138,11 @@ class MainActivity : Activity() {
             lp.setMargins(dp(3), dp(3), dp(3), dp(3))
             paneBox.addView(p, lp)
         }
-        root.addView(paneBox, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        browser.addView(paneBox, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        home = HomeView(this) { key -> onHomeTile(key) }
+        root.addView(home, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        root.addView(browser, LinearLayout.LayoutParams(MATCH, 0, 1f))
+        browser.visibility = View.GONE
         setContentView(root)
 
         registerReceiver(installReceiver, IntentFilter(INSTALL_ACTION))
@@ -147,6 +155,41 @@ class MainActivity : Activity() {
         super.onResume()
         banner.visibility = if (allFilesGranted()) View.GONE else View.VISIBLE
         if (::panes.isInitialized) panes.forEach { it.refresh() }
+        if (::home.isInitialized) home.refresh()
+    }
+
+    private fun showBrowser() {
+        home.visibility = View.GONE
+        browser.visibility = View.VISIBLE
+    }
+
+    private fun showHome() {
+        browser.visibility = View.GONE
+        home.visibility = View.VISIBLE
+        home.refresh()
+    }
+
+    @Suppress("DEPRECATION", "OVERRIDE_DEPRECATION")
+    override fun onBackPressed() {
+        if (browser.visibility == View.VISIBLE) {
+            if (ap.current != null) ap.up() else showHome()
+        } else {
+            super.onBackPressed()
+        }
+    }
+
+    private fun onHomeTile(key: String) {
+        val base = Environment.getExternalStorageDirectory()
+        when (key) {
+            "main" -> { showBrowser(); openRaw(base.absolutePath) }
+            "obb" -> { showBrowser(); openProtected("obb") }
+            "data" -> { showBrowser(); openProtected("data") }
+            "dl" -> { showBrowser(); openRaw(File(base, "Download").absolutePath) }
+            "apps" -> { showBrowser(); showApps() }
+            "marks" -> { showBrowser(); ap.showRoots() }
+            "analyze" -> { showBrowser(); openRaw(base.absolutePath); analyzeHere() }
+            "diag" -> showDiagnostics()
+        }
     }
 
     override fun onDestroy() {
@@ -512,6 +555,7 @@ class MainActivity : Activity() {
         val grid = GridLayout(this)
         grid.columnCount = maxOf(4, resources.configuration.screenWidthDp / 96)
         val defs = listOf<Pair<String, () -> Unit>>(
+            "Home" to { showHome() },
             "Roots" to { ap.showRoots() },
             "Up" to { ap.up() },
             "New" to { newItem() },
