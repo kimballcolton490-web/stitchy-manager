@@ -223,10 +223,26 @@ class MainActivity : Activity() {
     // ---------------------------------------------------------------- permissions
 
     private fun allFilesGranted(): Boolean =
-        if (Build.VERSION.SDK_INT >= 30) Environment.isExternalStorageManager()
-        else checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
+        checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED ||
+            (Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager())
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        banner.visibility = if (allFilesGranted()) View.GONE else View.VISIBLE
+        panes.forEach { it.refresh() }
+        home.refresh()
+    }
 
     private fun requestAllFiles() {
+        if (checkSelfPermission(android.Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(
+                arrayOf(
+                    android.Manifest.permission.READ_EXTERNAL_STORAGE,
+                    android.Manifest.permission.WRITE_EXTERNAL_STORAGE
+                ), REQ_LEGACY_PERM
+            )
+            return
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             try {
                 startActivity(
@@ -1173,7 +1189,8 @@ class MainActivity : Activity() {
         val sb = StringBuilder()
         sb.append("Device    ${Build.MANUFACTURER} ${Build.MODEL} (${Build.DEVICE})\n")
         sb.append("Android   ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
-        sb.append("All files access: ${allFilesGranted()}\n")
+        sb.append("Stitchy targetSdk: ${applicationInfo.targetSdkVersion}\n")
+        sb.append("Storage permission: ${allFilesGranted()}\n")
         sb.append("Install unknown apps: ${packageManager.canRequestPackageInstalls()}\n\n")
         for (k in listOf("data", "obb", "media")) {
             val f = File(Environment.getExternalStorageDirectory(), "Android/$k")

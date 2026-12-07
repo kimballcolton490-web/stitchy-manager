@@ -10,7 +10,7 @@ android {
     defaultConfig {
         applicationId = "com.stitchy.manager"
         minSdk = 29
-        targetSdk = 32
+        targetSdk = 29
         versionCode = 1
         versionName = "1.0.0"
     }
